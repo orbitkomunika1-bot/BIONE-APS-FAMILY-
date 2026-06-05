@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bione Aps Family</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries Ekspor (PNG & PDF) - Stabil & Auto-Scale -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Quicksand', 'sans-serif'], heading: ['Nunito', 'sans-serif'] },
+                    colors: { brand: { orange: '#FF8A00', blue: '#4facfe', pink: '#ff0844', bg: '#f9f9f9' } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f9f9f9; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* UI Elements */
+        .glass-card { background: white; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #f0f0f0; }
+        .btn-grad { background: #FF8A00; color: white; transition: 0.2s; }
+        .btn-grad:active { transform: scale(0.95); }
+
+        /* Modals */
+        .modal-bg { background: rgba(0,0,0,0.6); z-index: 1000; }
+        .z-super { z-index: 9999; }
+        
+        /* Calendar */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .cal-cell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .cal-cell.today { border: 2px solid #FF8A00; }
+        .cal-cell.active { background: #FF8A00; color: white; }
+        .dot { width: 6px; height: 6px; background: #ff0844; border-radius: 50%; margin-top: 2px; }
+        .cal-cell.active .dot { background: white; }
+
+        /* Silsilah Tree Sederhana namun Rapi */
+        .tree-container { overflow-x: auto; padding: 20px; text-align: center; }
+        .tree { display: inline-block; white-space: nowrap; margin: 0 auto; }
+        .tree ul { padding-top: 20px; position: relative; display: flex; justify-content: center; }
+        .tree li { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; padding: 20px 10px 0 10px; }
+        
+        /* GARIS SILSILAH DIPERTEBAL (3px) AGAR JELAS & TIDAK BERPINDAH */
+        .tree li::before, .tree li::after { content: ''; position: absolute; top: 0; right: 50%; border-top: 3px solid #FF8A00; width: 50%; height: 20px; z-index: -1; }
+        .tree li::after { right: auto; left: 50%; border-left: 3px solid #FF8A00; }
+        .tree li:only-child::after, .tree li:only-child::before { display: none; }
+        .tree li:only-child { padding-top: 0; }
+        .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+        .tree li:last-child::before { border-right: 3px solid #FF8A00; }
+        .tree ul ul::before { content: ''; position: absolute; top: 0; left: 50%; border-left: 3px solid #FF8A00; width: 0; height: 20px; z-index: -1; }
+        
+        .node-group { display: inline-flex; align-items: center; gap: 10px; background: #fffdf9; padding: 5px; border-radius: 12px; border: 1px solid #ffe8cc; }
+        .member-node { border: 2px solid #FF8A00; border-radius: 10px; padding: 8px; background: white; width: 100px; display: flex; flex-direction: column; align-items: center; white-space: normal; }
+        .member-node img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #eee; margin-bottom: 5px; background: white; }
+        .member-name { font-size: 12px; font-weight: 800; line-height: 1.1; }
+        .member-role { font-size: 9px; font-weight: bold; background: #eee; padding: 2px 6px; border-radius: 4px; margin-top: 4px; }
+        
+        /* Status Member */
+        .meninggal { filter: grayscale(100%); border-color: #999; }
+        .cerai { border-style: dashed; border-color: #ff0844; }
+        
+        /* LAPORAN CETAK - RINGAN DAN PRESISI */
+        .print-area { 
+            position: absolute; top: 0; left: 0; z-index: -999; opacity: 0; pointer-events: none;
+            background: white; padding: 30px; box-sizing: border-box; font-family: 'Quicksand', sans-serif;
+            color: black;
+        }
+        /* Tabel Cetak Standar yang Rapi */
+        .print-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .print-table th, .print-table td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        .print-table th { background: #FF8A00; color: white; font-weight: bold; font-size: 14px; text-transform: uppercase; }
+        .print-table td { font-size: 13px; font-weight: 600; vertical-align: middle; }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden pb-safe">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-5 py-2.5 rounded-full text-xs font-bold opacity-0 transition-opacity duration-300 z-[9999] pointer-events-none shadow-xl text-center min-w-[200px]">
+        Pesan Notifikasi
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LAYER 1: SISTEM AUTHENTIKASI & LISENSI     -->
+    <!-- ========================================== -->
+    <div id="auth-screen" class="fixed inset-0 bg-gray-50 z-super hidden flex items-center justify-center p-5">
+        <div class="glass-card w-full max-w-md p-6 relative shadow-2xl">
+            <h1 class="font-heading text-3xl font-black text-brand-orange text-center leading-none">BIONE APS</h1>
+            <p class="text-xs text-center text-gray-500 mb-6 font-bold mt-1">Manajemen & Silsilah Keluarga</p>
+
+            <!-- Tabs Auth -->
+            <div class="flex border-b border-gray-200 mb-5">
+                <button onclick="switchAuthTab('signin')" id="tab-signin" class="flex-1 py-2 text-sm font-bold border-b-2 border-brand-orange text-brand-orange transition">Sign In (Restore)</button>
+                <button onclick="switchAuthTab('signup')" id="tab-signup" class="flex-1 py-2 text-sm font-bold border-b-2 border-transparent text-gray-400 transition">Sign Up Baru</button>
+            </div>
+
+            <!-- Form Sign In -->
+            <div id="form-signin" class="space-y-4">
+                <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl">
+                    <label class="text-[10px] font-bold text-brand-blue block mb-1"><i class="fa-solid fa-file-code"></i> FILE BACKUP (JSON)</label>
+                    <!-- PERBAIKAN: accept=".json, application/json" agar HP/Desktop langsung mengenali file JSON -->
+                    <input type="file" id="login-file" accept=".json,application/json" class="w-full text-xs font-bold text-gray-600">
+                </div>
+                <input type="text" id="login-user" placeholder="Username Anda" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold">
+                <input type="password" id="login-pass" placeholder="Password Anda" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold">
+                <button onclick="doSignIn()" class="btn-grad w-full py-3 rounded-xl font-bold mt-2">Masuk & Restore Data</button>
+            </div>
+
+            <!-- Form Sign Up -->
+            <div id="form-signup" class="space-y-4 hidden">
+                <div class="bg-orange-50 border border-orange-200 p-3 rounded-xl mb-2">
+                    <p class="text-[10px] font-bold text-brand-orange leading-tight">Buat akun baru akan memulai kanvas kosong dengan <b>Lisensi Trial 7 Hari</b>.</p>
+                </div>
+                <input type="text" id="reg-user" placeholder="Buat Username" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold">
+                <input type="password" id="reg-pass" placeholder="Buat Password" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold">
+                <button onclick="doSignUp()" class="btn-grad w-full py-3 rounded-xl font-bold mt-2">Daftar & Mulai Trial</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layar Lisensi Habis -->
+    <div id="license-screen" class="fixed inset-0 bg-gray-900/95 z-super hidden flex items-center justify-center p-5">
+        <div class="glass-card w-full max-w-md p-6 text-center shadow-2xl border-4 border-red-500">
+            <i class="fa-solid fa-lock text-5xl text-red-500 mb-4"></i>
+            <h2 class="text-xl font-bold text-gray-800 mb-2">Masa Trial Habis!</h2>
+            <p class="text-xs text-gray-500 mb-5 font-bold">Masa percobaan 7 hari Anda telah berakhir. Silakan aktivasi Kode Lisensi PRO untuk membuka aplikasi.</p>
+            <input type="text" id="license-key" placeholder="Contoh: BIONE-PRO-XXXX-888" class="w-full p-3 bg-gray-50 border border-gray-300 rounded-xl text-sm font-bold mb-4 text-center uppercase">
+            <button onclick="activatePro()" class="bg-green-500 text-white w-full py-3 rounded-xl font-bold mb-3 hover:bg-green-600 transition shadow-lg">Aktivasi PRO</button>
+            <div class="pt-3 border-t border-gray-200 mt-2">
+                <p class="text-[10px] text-gray-400 mb-2">Tidak punya kode? Selamatkan data Anda:</p>
+                <button onclick="exportJSON()" class="text-xs text-brand-blue font-bold px-4 py-2 bg-blue-50 rounded-lg"><i class="fa-solid fa-download"></i> Backup Data (JSON)</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- LAYER 2: APLIKASI UTAMA                    -->
+    <!-- ========================================== -->
+
+    <!-- HEADER -->
+    <header class="glass-card m-3 px-4 py-3 flex justify-between items-center z-40 relative max-w-5xl mx-auto xl:mt-5">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-brand-orange text-white flex items-center justify-center"><i class="fa-solid fa-people-roof text-lg"></i></div>
+            <div>
+                <h1 class="font-heading text-lg font-black text-brand-orange leading-none">BIONE APS</h1>
+                <button onclick="openFamilyNameModal()" class="flex items-center gap-2 mt-1 hover:opacity-70 transition-opacity" type="button" style="cursor: pointer; pointer-events: auto;">
+                    <span id="display-family" class="text-xs font-bold text-gray-700">Keluarga Utama</span>
+                    <i class="fa-solid fa-pen text-[10px] text-brand-orange"></i>
+                </button>
+            </div>
+        </div>
+        <div class="text-right flex flex-col items-end">
+            <button onclick="openModal('modal-settings')" class="mb-1 text-gray-400 hover:text-brand-orange transition"><i class="fa-solid fa-gear text-lg"></i></button>
+            <p id="header-masehi" class="text-[9px] font-bold text-gray-600">Tanggal</p>
+            <p id="header-hijriah" class="text-[9px] font-bold text-brand-blue">Hijriah</p>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-3 pb-24">
+        
+        <!-- TAB 1: JADWAL -->
+        <div id="tab-jadwal" class="tab-content active max-w-2xl mx-auto">
+            <div class="glass-card p-3 mb-4">
+                <div class="flex justify-between items-center mb-2 px-2">
+                    <button onclick="changeMonth(-1)" class="p-1"><i class="fa-solid fa-chevron-left text-gray-400"></i></button>
+                    <h2 id="cal-title" class="font-bold text-sm uppercase">Bulan Tahun</h2>
+                    <button onclick="changeMonth(1)" class="p-1"><i class="fa-solid fa-chevron-right text-gray-400"></i></button>
+                </div>
+                <div class="cal-grid text-[10px] text-gray-400 font-bold mb-1">
+                    <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                </div>
+                <div id="cal-days" class="cal-grid"></div>
+            </div>
+
+            <div class="flex justify-between items-end mb-3">
+                <h3 class="font-bold text-gray-800" id="sel-date-text">Tanggal Terpilih</h3>
+                <div class="flex gap-2">
+                    <button onclick="openAddJadwal()" class="w-9 h-9 rounded-lg bg-brand-orange text-white hover:bg-orange-600 transition"><i class="fa-solid fa-plus"></i></button>
+                    <button onclick="openShare('jadwal')" class="w-9 h-9 rounded-lg bg-brand-blue text-white hover:bg-blue-600 transition"><i class="fa-solid fa-print"></i></button>
+                </div>
+            </div>
+            <!-- Wadah List Jadwal -->
+            <div id="list-jadwal" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 2: SILSILAH -->
+        <div id="tab-silsilah" class="tab-content max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="font-bold text-lg text-gray-800">Pohon Silsilah</h2>
+                <button onclick="openShare('silsilah')" class="w-9 h-9 rounded-lg bg-brand-blue text-white shadow hover:bg-blue-600 transition"><i class="fa-solid fa-print"></i></button>
+            </div>
+            <div class="glass-card overflow-hidden">
+                <div class="tree-container hide-scroll" id="tree-ui-container"></div>
+            </div>
+        </div>
+
+        <!-- TAB 3: ANGGOTA & ULTAH -->
+        <div id="tab-anggota" class="tab-content max-w-3xl mx-auto">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="font-bold text-lg text-gray-800">Daftar Anggota</h2>
+                <button onclick="openModal('modal-add-member')" class="bg-brand-orange text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-orange-600 transition"><i class="fa-solid fa-user-plus"></i> Tambah</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6" id="list-anggota"></div>
+
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="font-bold text-lg text-brand-pink"><i class="fa-solid fa-cake-candles mr-2"></i>Ulang Tahun</h2>
+                <button onclick="openShare('ultah')" class="bg-brand-blue text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-blue-600 transition"><i class="fa-solid fa-print"></i> Cetak</button>
+            </div>
+            <div id="list-ultah" class="space-y-2 mb-6"></div>
+        </div>
+
+        <!-- TAB 4: GALERI -->
+        <div id="tab-galeri" class="tab-content max-w-3xl mx-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-lg text-gray-800">Kegiatan Keluarga</h2>
+                <button onclick="openModal('modal-galeri')" class="bg-brand-orange text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-orange-600 transition"><i class="fa-solid fa-image"></i> Upload</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3" id="list-galeri"></div>
+        </div>
+    </main>
+
+    <!-- NAVIGASI BAWAH (Responsif) -->
+    <div class="fixed bottom-0 w-full flex justify-center z-50 pointer-events-none">
+        <nav class="glass-card w-full max-w-md rounded-t-3xl border-b-0 px-2 py-2 flex justify-around pointer-events-auto">
+            <button onclick="switchTab('jadwal')" class="nav-btn text-brand-orange flex flex-col items-center w-16" data-tab="jadwal"><i class="fa-solid fa-calendar-alt text-xl mb-1"></i><span class="text-[9px] font-bold">Jadwal</span></button>
+            <button onclick="switchTab('silsilah')" class="nav-btn text-gray-400 flex flex-col items-center w-16 hover:text-brand-orange transition" data-tab="silsilah"><i class="fa-solid fa-network-wired text-xl mb-1"></i><span class="text-[9px] font-bold">Silsilah</span></button>
+            <button onclick="switchTab('anggota')" class="nav-btn text-gray-400 flex flex-col items-center w-16 hover:text-brand-orange transition" data-tab="anggota"><i class="fa-solid fa-users text-xl mb-1"></i><span class="text-[9px] font-bold">Anggota</span></button>
+            <button onclick="switchTab('galeri')" class="nav-btn text-gray-400 flex flex-col items-center w-16 hover:text-brand-orange transition" data-tab="galeri"><i class="fa-solid fa-images text-xl mb-1"></i><span class="text-[9px] font-bold">Galeri</span></button>
+        </nav>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- MODALS UTAMA & PENGATURAN                  -->
+    <!-- ========================================== -->
+
+    <div id="modal-settings" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-settings')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800"><i class="fa-solid fa-gear text-brand-orange"></i> Pengaturan Akun</h3>
+            <div class="space-y-3">
+                <button onclick="exportJSON()" class="w-full p-3 bg-green-50 border border-green-200 text-green-600 rounded-xl font-bold text-sm flex items-center justify-between hover:bg-green-100 transition">
+                    <span><i class="fa-solid fa-cloud-arrow-down mr-2"></i> Backup Data (JSON)</span>
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+                <button onclick="document.getElementById('import-file').click()" class="w-full p-3 bg-blue-50 border border-blue-200 text-brand-blue rounded-xl font-bold text-sm flex items-center justify-between hover:bg-blue-100 transition">
+                    <span><i class="fa-solid fa-cloud-arrow-up mr-2"></i> Restore Data (JSON)</span>
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+                <!-- PERBAIKAN: accept=".json, application/json" untuk kompatibilitas import -->
+                <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importJSON(event)">
+                <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                    <p class="text-[10px] font-bold text-gray-500 mb-1">STATUS LISENSI:</p>
+                    <p id="license-status-text" class="text-sm font-bold text-gray-800">Trial (Sisa X Hari)</p>
+                    <button onclick="openLicenseModal()" id="btn-upgrade-pro" class="mt-2 w-full py-2 bg-gray-800 text-yellow-400 rounded-lg text-xs font-bold hover:bg-black transition hidden"><i class="fa-solid fa-crown"></i> UPGRADE PRO</button>
+                </div>
+                <button onclick="confirmSignOut()" class="w-full p-3 bg-red-50 border border-red-200 text-red-500 rounded-xl font-bold text-sm text-center mt-2 hover:bg-red-500 hover:text-white transition">
+                    <i class="fa-solid fa-right-from-bracket mr-2"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI SIGN OUT -->
+    <div id="modal-signout" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-6 text-center shadow-2xl">
+            <i class="fa-solid fa-triangle-exclamation text-5xl text-red-500 mb-4"></i>
+            <h3 class="font-bold text-lg mb-2 text-gray-800">Konfirmasi Keluar</h3>
+            <p class="text-xs text-gray-500 mb-6">Jika Anda Sign Out, data di memori HP/Browser ini akan dihapus. Pastikan Anda sudah mem-Backup data Anda (Export JSON) sebelum keluar.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-signout')" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition">Batal</button>
+                <button onclick="executeSignOut()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT NAMA KELUARGA -->
+    <div id="modal-edit-family" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-edit-family')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800">Ubah Nama Keluarga</h3>
+            <div class="space-y-3">
+                <label class="text-[10px] font-bold text-gray-500">NAMA KELUARGA / ORGANISASI</label>
+                <input type="text" id="f-name-input" placeholder="Contoh: Keluarga Utama" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold uppercase text-gray-800">
+                <button onclick="saveFamilyName()" class="btn-grad w-full py-3 rounded-xl font-bold mt-2">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- MODALS JADWAL (MULTI-PELAKSANA & EVALUASI) -->
+    <!-- ========================================== -->
+
+    <!-- MODAL TAMBAH/EDIT JADWAL -->
+    <div id="modal-jadwal" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[400px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-jadwal')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 id="modal-jadwal-title" class="font-bold text-lg mb-4 text-gray-800">Tambah Jadwal</h3>
+            <input type="hidden" id="j-id">
+            <div class="space-y-3">
+                <input type="text" id="j-task" placeholder="Nama Kegiatan" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <div class="flex gap-2">
+                    <div class="w-1/2"><label class="text-[10px] font-bold text-gray-500">Mulai</label><input type="time" id="j-start" class="w-full p-2 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800"></div>
+                    <div class="w-1/2"><label class="text-[10px] font-bold text-gray-500">Selesai</label><input type="time" id="j-end" class="w-full p-2 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800"></div>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500">Pelaksana (Bisa Pilih Banyak)</label>
+                    <div id="j-member-list" class="max-h-32 overflow-y-auto border border-gray-200 rounded-xl p-2 bg-gray-50 space-y-1 mt-1">
+                    </div>
+                </div>
+                <button onclick="saveJadwal()" class="btn-grad w-full py-3 rounded-xl font-bold">Simpan Jadwal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS JADWAL -->
+    <div id="modal-delete-jadwal" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-6 text-center shadow-2xl">
+            <input type="hidden" id="del-j-id">
+            <i class="fa-solid fa-trash-can text-5xl text-red-500 mb-4"></i>
+            <h3 class="font-bold text-lg mb-2 text-gray-800">Hapus Agenda?</h3>
+            <p class="text-xs text-gray-500 mb-6">Agenda yang dihapus tidak dapat dikembalikan.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-delete-jadwal')" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition">Batal</button>
+                <button onclick="executeDeleteJadwal()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EVALUASI JADWAL -->
+    <div id="modal-eval-jadwal" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-eval-jadwal')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800"><i class="fa-solid fa-clipboard-check text-green-500"></i> Evaluasi Agenda</h3>
+            <input type="hidden" id="eval-j-id">
+            <div class="space-y-3">
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                    <p id="eval-j-task" class="text-sm font-bold text-gray-800 truncate mb-1">Nama Kegiatan</p>
+                    <p id="eval-j-time" class="text-[10px] text-gray-500">00:00 - 00:00</p>
+                </div>
+                
+                <div>
+                    <label class="text-[10px] font-bold text-gray-500">STATUS PELAKSANAAN</label>
+                    <select id="eval-status" class="w-full p-3 bg-white border border-gray-300 rounded-xl text-sm font-bold mt-1 text-gray-800">
+                        <option value="Beres/Selesai">Beres / Selesai</option>
+                        <option value="Hadir">Hadir / Sedang Berjalan</option>
+                        <option value="Butuh Evaluasi">Butuh Evaluasi Lanjut</option>
+                        <option value="Tidak Terlaksana">Tidak Terlaksana</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-bold text-brand-orange">KETERANGAN / CATATAN (WAJIB DIISI)</label>
+                    <textarea id="eval-note" placeholder="Ketik manual keterangan atau alasannya di sini..." class="w-full p-3 bg-white border border-orange-200 rounded-xl text-sm font-bold mt-1 text-gray-800 h-24 resize-none"></textarea>
+                </div>
+
+                <button onclick="saveEvalJadwal()" class="btn-grad w-full py-3 rounded-xl font-bold text-sm">Simpan Evaluasi</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- MODALS ANGGOTA & GALERI                    -->
+    <!-- ========================================== -->
+
+    <!-- MODAL TAMBAH ANGGOTA -->
+    <div id="modal-add-member" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[400px] rounded-2xl p-5 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeModal('modal-add-member')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800">Data Anggota</h3>
+            <div class="space-y-3">
+                <input type="text" id="m-name" placeholder="Nama Asli" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <div class="flex gap-2">
+                    <select id="m-gender" class="w-1/2 p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+                    <select id="m-status" class="w-1/2 p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800"><option value="hidup">Masih Hidup</option><option value="meninggal">Meninggal (Alm)</option></select>
+                </div>
+                
+                <div class="bg-orange-50 p-3 rounded-xl border border-orange-100">
+                    <label class="text-[10px] font-bold text-brand-orange">Posisi di Keluarga</label>
+                    <select id="m-role" class="w-full p-2 mt-1 bg-white border rounded-lg text-sm font-bold text-gray-800" onchange="toggleRel()">
+                        <option value="root">Akar (Ayah/Ibu Utama)</option>
+                        <option value="pasangan">Pasangan (Suami/Istri)</option>
+                        <option value="anak">Anak Kandung</option>
+                    </select>
+                    <select id="m-rel-target" class="w-full p-2 mt-2 bg-white border rounded-lg text-sm hidden text-gray-800"></select>
+                    <select id="m-pstatus" class="w-full p-2 mt-2 bg-white border rounded-lg text-sm hidden text-gray-800">
+                        <option value="menikah">Masih Menikah</option><option value="cerai">Cerai Hidup/Mati</option>
+                    </select>
+                    <select id="m-order" class="w-full p-2 mt-2 bg-white border rounded-lg text-sm hidden text-gray-800"></select>
+                </div>
+
+                <div><label class="text-[10px] font-bold text-gray-500">Tanggal Lahir</label><input type="date" id="m-birth" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800"></div>
+                <button onclick="saveMember()" class="btn-grad w-full py-3 rounded-xl font-bold">Simpan Anggota</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT ANGGOTA -->
+    <div id="modal-edit" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-edit')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800">Edit Profil</h3>
+            <input type="hidden" id="edit-id">
+            <div class="flex gap-3 items-center mb-4">
+                <label class="relative cursor-pointer shrink-0">
+                    <img id="edit-img" class="w-16 h-16 rounded-full object-cover border-2 border-brand-orange bg-white">
+                    <div class="absolute inset-0 bg-black/40 rounded-full flex justify-center items-center"><i class="fa-solid fa-camera text-white"></i></div>
+                    <input type="file" id="edit-file" class="hidden" accept="image/*" onchange="previewEditPhoto(event)">
+                </label>
+                <div class="flex-1">
+                    <input type="text" id="edit-name" class="w-full p-2 border-b border-gray-300 font-bold mb-1 text-sm text-gray-800">
+                    <select id="edit-status" class="w-full p-2 border-b border-gray-300 text-xs mb-1 font-bold text-gray-600">
+                        <option value="hidup">Masih Hidup</option>
+                        <option value="meninggal">Meninggal Dunia</option>
+                    </select>
+                    <input type="date" id="edit-birth" class="w-full p-2 border-b border-gray-300 text-xs text-gray-600">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="confirmDeleteMember()" class="w-1/3 py-2 bg-red-100 text-red-600 rounded-xl font-bold text-sm hover:bg-red-500 hover:text-white transition"><i class="fa-solid fa-trash"></i> Hapus</button>
+                <button onclick="saveEdit()" class="w-2/3 py-2 btn-grad rounded-xl font-bold text-sm">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS ANGGOTA -->
+    <div id="modal-delete-member" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-6 text-center shadow-2xl">
+            <i class="fa-solid fa-user-xmark text-5xl text-red-500 mb-4"></i>
+            <h3 class="font-bold text-lg mb-2 text-gray-800">Hapus Anggota?</h3>
+            <p class="text-xs text-gray-500 mb-6">Data anggota dan jadwal yang terkait akan dihapus permanen.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-delete-member')" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition">Batal</button>
+                <button onclick="executeDeleteMember()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL UPLOAD GALERI -->
+    <div id="modal-galeri" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-galeri')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800">Upload Kegiatan</h3>
+            <div class="space-y-3">
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center cursor-pointer" onclick="document.getElementById('g-file').click()">
+                    <i class="fa-solid fa-camera text-2xl text-gray-400"></i>
+                    <p class="text-xs text-gray-500 mt-1" id="g-file-text">Pilih Foto</p>
+                    <img id="g-preview" class="hidden mt-2 w-full h-32 object-cover rounded-lg bg-white">
+                    <input type="file" id="g-file" class="hidden" accept="image/*" onchange="previewGaleri(event)">
+                </div>
+                <input type="text" id="g-desc" placeholder="Keterangan Momen" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <input type="date" id="g-date" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <button onclick="saveGaleri()" class="btn-grad w-full py-3 rounded-xl font-bold">Upload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT GALERI -->
+    <div id="modal-edit-galeri" class="fixed inset-0 modal-bg hidden flex justify-center items-center">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative">
+            <button onclick="closeModal('modal-edit-galeri')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-4 text-gray-800">Edit Kegiatan</h3>
+            <input type="hidden" id="edit-g-id">
+            <div class="space-y-3">
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center cursor-pointer" onclick="document.getElementById('edit-g-file').click()">
+                    <img id="edit-g-preview" class="w-full h-32 object-cover rounded-lg bg-white">
+                    <p class="text-[10px] text-gray-500 mt-2">Ketuk gambar untuk mengganti foto</p>
+                    <input type="file" id="edit-g-file" class="hidden" accept="image/*" onchange="previewEditGaleri(event)">
+                </div>
+                <input type="text" id="edit-g-desc" placeholder="Keterangan Momen" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <input type="date" id="edit-g-date" class="w-full p-3 bg-gray-50 border rounded-xl text-sm font-bold text-gray-800">
+                <button onclick="saveEditGaleri()" class="btn-grad w-full py-3 rounded-xl font-bold">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS GALERI -->
+    <div id="modal-delete-galeri" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-6 text-center shadow-2xl">
+            <input type="hidden" id="del-g-id">
+            <i class="fa-solid fa-image text-5xl text-red-500 mb-4"></i>
+            <h3 class="font-bold text-lg mb-2 text-gray-800">Hapus Foto?</h3>
+            <p class="text-xs text-gray-500 mb-6">Foto kegiatan ini akan dihapus permanen dari memori.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-delete-galeri')" class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 transition">Batal</button>
+                <button onclick="executeDeleteGaleri()" class="flex-1 py-3 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SHARE / CETAK -->
+    <div id="modal-share" class="fixed inset-0 modal-bg hidden flex justify-center items-center z-super">
+        <div class="bg-white w-[90%] md:w-[350px] rounded-2xl p-5 relative text-center">
+            <button onclick="closeModal('modal-share')" class="absolute top-4 right-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-bold text-lg mb-2 text-gray-800">Cetak Laporan</h3>
+            <p class="text-xs text-gray-500 mb-4">Pilih format untuk diunduh / dibagikan.</p>
+            
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button onclick="doExport('png')" class="p-3 bg-orange-50 text-brand-orange border border-orange-200 rounded-xl font-bold text-sm hover:bg-brand-orange hover:text-white transition flex flex-col items-center gap-1"><i class="fa-solid fa-image text-lg"></i> Gambar PNG</button>
+                <button onclick="doExport('pdf')" class="p-3 bg-red-50 text-red-500 border border-red-200 rounded-xl font-bold text-sm hover:bg-red-500 hover:text-white transition flex flex-col items-center gap-1"><i class="fa-solid fa-file-pdf text-lg"></i> File PDF</button>
+            </div>
+            <button onclick="shareText()" class="w-full p-3 btn-grad rounded-xl font-bold text-sm"><i class="fa-brands fa-whatsapp"></i> Bagikan via Teks (WA)</button>
+            <p id="share-loading" class="text-xs text-brand-orange font-bold mt-3 hidden"><i class="fa-solid fa-spinner fa-spin"></i> Memproses Laporan... Pasti Presisi!</p>
+        </div>
+    </div>
+
+
+    <!-- ========================================================================= -->
+    <!-- TEMPAT CETAK (PRINT MACHINES)                                             -->
+    <!-- ========================================================================= -->
+
+    <div id="print-tabel" class="print-area" style="background: white; width: 1000px; min-height: 1000px; padding: 40px;">
+        <div style="text-align: center; border-bottom: 4px solid #FF8A00; padding-bottom: 20px; margin-bottom: 20px;">
+            <h1 id="pt-title" style="margin: 0; font-size: 32px; color: #FF8A00; font-family: sans-serif;">AGENDA JADWAL</h1>
+            <h2 class="print-family" style="margin: 5px 0; font-size: 20px; color: #333; font-family: sans-serif;">KELUARGA</h2>
+            <p id="pt-subtitle" style="margin: 0; font-size: 16px; color: #666;"></p>
+        </div>
+        <table class="print-table" id="pt-table"></table>
+    </div>
+
+    <div id="print-tree" class="print-area" style="background: #fffdf9; display: inline-block; width: max-content; min-width: 800px; padding: 40px; border: 10px solid #FF8A00; border-radius: 20px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="margin: 0; font-size: 36px; color: #FF8A00; font-family: sans-serif;">BAGAN SILSILAH</h1>
+            <h2 class="print-family" style="margin: 5px 0; font-size: 24px; color: #333; font-family: sans-serif;">KELUARGA</h2>
+        </div>
+        <div id="pt-tree-content" style="text-align: center; display: inline-block; width: max-content; margin: 0 auto;"></div>
+    </div>
+
+    <div id="print-galeri" class="print-area" style="background: #fffdf9; width: 800px; padding: 40px; border: 8px solid #FF8A00; border-radius: 15px;">
+        <h1 style="margin: 0; font-size: 32px; color: #FF8A00; text-align: center; font-family: sans-serif;">MOMEN KELUARGA</h1>
+        <h2 class="print-family" style="margin: 5px 0 20px 0; font-size: 20px; color: #333; text-align: center; font-family: sans-serif;">KELUARGA</h2>
+        <img id="pg-img" src="" style="width: 100%; height: auto; max-height: 600px; object-fit: contain; border-radius: 10px; border: 2px solid #ddd; background: white;" crossorigin="anonymous">
+        <p id="pg-desc" style="font-size: 26px; font-weight: bold; text-align: center; margin-top: 25px; color: #222; font-family: sans-serif;"></p>
+        <p id="pg-date" style="font-size: 18px; color: #666; text-align: center; margin-top: 10px; font-family: sans-serif;"></p>
+    </div>
+
+    <script>
+        // ==========================================
+        // SISTEM INDEXED_DB TINGKAT LANJUT
+        // ==========================================
+        const DB_NAME = 'BioneApsDB';
+        const STORE_NAME = 'FamilyStore';
+        const DATA_KEY = 'bioneApsData';
+        let dbInstance = null;
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve();
+                };
+                request.onerror = (event) => {
+                    console.error("IndexedDB error:", event.target.error);
+                    reject(event.target.error);
+                };
+            });
+        }
+
+        function saveToLocal() {
+            if(!familyData || !dbInstance) return;
+            try {
+                const transaction = dbInstance.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                store.put(familyData, DATA_KEY);
+            } catch (e) {
+                showToast("Peringatan: Gagal menyimpan ke Database Perangkat.");
+            }
+        }
+
+        function loadFromLocal(callback) {
+            if(!dbInstance) { callback(null); return; }
+            try {
+                const transaction = dbInstance.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.get(DATA_KEY);
+                request.onsuccess = (e) => { callback(e.target.result); };
+                request.onerror = () => { callback(null); };
+            } catch(e) { callback(null); }
+        }
+
+        function deleteFromLocal() {
+            if(!dbInstance) return;
+            try {
+                const transaction = dbInstance.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                store.delete(DATA_KEY);
+            } catch(e) {}
+        }
+
+        // --- DATA & STATE UTAMA ---
+        let familyData = null;
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let shareContext = 'jadwal';
+        let shareGaleriId = null;
+
+        // --- INIT SAAT APLIKASI DIBUKA ---
+        window.onload = () => {
+            initDB().then(() => {
+                const oldDataStr = localStorage.getItem('bioneApsData');
+                if(oldDataStr) {
+                    try {
+                        familyData = JSON.parse(oldDataStr);
+                        if(!familyData.schedules) familyData.schedules = [];
+                        familyData.schedules.forEach(s => {
+                            if(!s.mids) s.mids = s.mid ? [s.mid] : [];
+                            if(!s.evalStatus) { s.evalStatus = ''; s.evalNote = ''; }
+                        });
+                        saveToLocal(); 
+                        localStorage.removeItem('bioneApsData'); 
+                        bootApp();
+                    } catch(e) { bootAuth(); }
+                } else {
+                    loadFromLocal((data) => {
+                        if(data) {
+                            familyData = data;
+                            if(!familyData.schedules) familyData.schedules = [];
+                            familyData.schedules.forEach(s => {
+                                if(!s.mids) s.mids = s.mid ? [s.mid] : [];
+                                if(!s.evalStatus) { s.evalStatus = ''; s.evalNote = ''; }
+                            });
+                            bootApp();
+                        } else {
+                            bootAuth();
+                        }
+                    });
+                }
+            }).catch(err => {
+                showToast("Browser tidak mendukung penyimpanan tingkat lanjut.");
+                bootAuth();
+            });
+        };
+
+        function bootApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            updateFamilyNameUI();
+            setHeaderDates();
+            renderCalendar();
+            renderData();
+            checkLicense();
+        }
+
+        function bootAuth() {
+            document.getElementById('auth-screen').classList.remove('hidden');
+            setHeaderDates();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // ==========================================
+        // SISTEM AUTH, LISENSI, BACKUP (BLOB) & RESTORE
+        // ==========================================
+        function switchAuthTab(tab) {
+            document.getElementById('tab-signin').classList.toggle('border-brand-orange', tab === 'signin');
+            document.getElementById('tab-signin').classList.toggle('text-brand-orange', tab === 'signin');
+            document.getElementById('tab-signin').classList.toggle('border-transparent', tab !== 'signin');
+            document.getElementById('tab-signin').classList.toggle('text-gray-400', tab !== 'signin');
+            
+            document.getElementById('tab-signup').classList.toggle('border-brand-orange', tab === 'signup');
+            document.getElementById('tab-signup').classList.toggle('text-brand-orange', tab === 'signup');
+            document.getElementById('tab-signup').classList.toggle('border-transparent', tab !== 'signup');
+            document.getElementById('tab-signup').classList.toggle('text-gray-400', tab !== 'signup');
+
+            document.getElementById('form-signin').classList.toggle('hidden', tab !== 'signin');
+            document.getElementById('form-signup').classList.toggle('hidden', tab !== 'signup');
+        }
+
+        function doSignUp() {
+            const u = document.getElementById('reg-user').value;
+            const p = document.getElementById('reg-pass').value;
+            if(!u || !p) { showToast("Username dan Password wajib diisi!"); return; }
+
+            familyData = {
+                familyName: "Keluarga Utama",
+                members: [],
+                schedules: [],
+                galleries: [],
+                account: {
+                    username: u,
+                    password: p,
+                    trialStart: Date.now(),
+                    isPro: false
+                }
+            };
+            saveToLocal(); 
+            finalizeLogin("Selamat datang! Anda sedang dalam Masa Trial 7 Hari.");
+        }
+
+        function doSignIn() {
+            const fileInput = document.getElementById('login-file');
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+
+            if(!fileInput.files[0]) { showToast("Pilih file Backup (JSON) Anda!"); return; }
+            if(!u || !p) { showToast("Masukkan Username dan Password!"); return; }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if(parsed.account && parsed.account.username === u && parsed.account.password === p) {
+                        familyData = parsed;
+                        
+                        if(!familyData.schedules) familyData.schedules = [];
+                        familyData.schedules.forEach(s => {
+                            if(!s.mids) s.mids = s.mid ? [s.mid] : [];
+                            if(!s.evalStatus) { s.evalStatus = ''; s.evalNote = ''; }
+                        });
+
+                        saveToLocal(); 
+                        finalizeLogin("Restore & Sign In Berhasil!");
+                    } else {
+                        showToast("Username/Password SALAH, atau file bukan milik akun ini!");
+                    }
+                } catch(err) {
+                    showToast("File JSON tidak valid atau rusak!");
+                }
+            }
+            reader.readAsText(fileInput.files[0]);
+        }
+
+        function finalizeLogin(msg) {
+            document.getElementById('auth-screen').classList.add('hidden');
+            updateFamilyNameUI();
+            renderCalendar();
+            renderData();
+            checkLicense();
+            showToast(msg);
+        }
+
+        function confirmSignOut() {
+            closeModal('modal-settings');
+            openModal('modal-signout');
+        }
+
+        function executeSignOut() {
+            deleteFromLocal(); 
+            familyData = null;
+            
+            document.getElementById('reg-user').value = '';
+            document.getElementById('reg-pass').value = '';
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('login-file').value = '';
+            
+            closeModal('modal-signout');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast("Anda telah keluar. Data di HP dibersihkan.");
+        }
+
+        // PERBAIKAN FATAL: EXPORT MENGGUNAKAN BLOB AGAR JSON BESAR TIDAK TERPOTONG/RUSAK
+        function exportJSON() {
+            if(!familyData) return;
+            try {
+                const dataStr = JSON.stringify(familyData);
+                const blob = new Blob([dataStr], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                
+                const dl = document.createElement('a');
+                dl.href = url;
+                dl.download = `Backup_BioneAps_${formatYMD(new Date())}.json`;
+                document.body.appendChild(dl);
+                dl.click();
+                
+                // Bersihkan memori Blob setelah download dipicu
+                setTimeout(() => {
+                    document.body.removeChild(dl);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+                
+                showToast("File Backup diunduh dengan aman!");
+            } catch(e) {
+                showToast("Gagal membuat file backup!");
+            }
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if(parsed.account) {
+                        familyData = parsed;
+                        
+                        if(!familyData.schedules) familyData.schedules = [];
+                        familyData.schedules.forEach(s => {
+                            if(!s.mids) s.mids = s.mid ? [s.mid] : [];
+                            if(!s.evalStatus) { s.evalStatus = ''; s.evalNote = ''; }
+                        });
+
+                        saveToLocal();
+                        updateFamilyNameUI();
+                        renderCalendar();
+                        renderData();
+                        closeModal('modal-settings');
+                        checkLicense();
+                        showToast("Data berhasil di-Restore!");
+                    } else {
+                        showToast("Bukan file backup Bione Aps yang valid.");
+                    }
+                } catch(err) { showToast("Gagal membaca file JSON!"); }
+            }
+            reader.readAsText(file);
+        }
+
+        function checkLicense() {
+            const acc = familyData.account;
+            const statusEl = document.getElementById('license-status-text');
+            const btnPro = document.getElementById('btn-upgrade-pro');
+
+            if(acc.isPro) {
+                statusEl.innerHTML = `<span class="text-green-500"><i class="fa-solid fa-circle-check"></i> PRO EDITION AKTIF</span>`;
+                btnPro.classList.add('hidden');
+                document.getElementById('license-screen').classList.add('hidden');
+                return;
+            }
+
+            const diffDays = Math.floor((Date.now() - acc.trialStart) / (1000 * 60 * 60 * 24));
+            const sisaHari = 7 - diffDays;
+
+            if(sisaHari <= 0) {
+                statusEl.innerHTML = `<span class="text-red-500"><i class="fa-solid fa-triangle-exclamation"></i> MASA TRIAL HABIS</span>`;
+                btnPro.classList.remove('hidden');
+                document.getElementById('license-screen').classList.remove('hidden');
+            } else {
+                statusEl.innerHTML = `<span class="text-orange-500">Masa Percobaan (Sisa ${sisaHari} Hari)</span>`;
+                btnPro.classList.remove('hidden');
+                document.getElementById('license-screen').classList.add('hidden');
+            }
+        }
+
+        function openLicenseModal() {
+            closeModal('modal-settings');
+            document.getElementById('license-screen').classList.remove('hidden');
+        }
+
+        function activatePro() {
+            const key = document.getElementById('license-key').value.trim().toUpperCase();
+            if(key.startsWith('BIONE-PRO-') && key.endsWith('-888')) {
+                familyData.account.isPro = true;
+                saveToLocal();
+                showToast("AKTIVASI BERHASIL! Selamat menikmati PRO.");
+                checkLicense();
+                document.getElementById('license-key').value = '';
+            } else {
+                showToast("KODE LISENSI TIDAK VALID!");
+            }
+        }
+
+
+        // ==========================================
+        // FUNGSI UTAMA APLIKASI
+        // ==========================================
+
+        function formatYMD(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+        function parseYMD(str) { const p = str.split('-'); return new Date(p[0], p[1]-1, p[2]); }
+        function indoDate(d) { const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']; return `${d.getDate()} ${m[d.getMonth()]} ${d.getFullYear()}`; }
+        
+        function setHeaderDates() {
+            const d = new Date();
+            document.getElementById('header-masehi').innerText = indoDate(d);
+            try {
+                const formatter = new Intl.DateTimeFormat('id-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' });
+                document.getElementById('header-hijriah').innerText = formatter.format(d) + ' H';
+            } catch(e) { document.getElementById('header-hijriah').innerText = "Kalender Hijriah"; }
+        }
+
+        function openFamilyNameModal() {
+            if(!familyData) return;
+            document.getElementById('f-name-input').value = familyData.familyName;
+            openModal('modal-edit-family');
+        }
+
+        function saveFamilyName() {
+            const nw = document.getElementById('f-name-input').value;
+            if (nw && nw.trim() !== "") {
+                familyData.familyName = nw.trim().toUpperCase();
+                saveToLocal();
+                updateFamilyNameUI();
+                closeModal('modal-edit-family');
+                showToast("Nama keluarga disimpan!");
+            } else {
+                showToast("Nama Keluarga tidak boleh kosong!");
+            }
+        }
+
+        function updateFamilyNameUI() {
+            if(!familyData) return;
+            document.getElementById('display-family').innerText = familyData.familyName;
+            document.querySelectorAll('.print-family').forEach(el => el.innerText = familyData.familyName);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isMatch = btn.dataset.tab === tab;
+                btn.classList.toggle('text-brand-orange', isMatch);
+                btn.classList.toggle('text-gray-400', !isMatch);
+            });
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+
+        // --- SISTEM JADWAL (MULTI PELAKSANA & EVALUASI) ---
+
+        function buildMemberChecklist(selectedMids = []) {
+            let html = `<label class="flex items-center gap-2 p-2 text-sm font-bold text-gray-800 border-b border-gray-300 cursor-pointer">
+                            <input type="checkbox" id="j-semua" onchange="toggleSemuaJadwal()" ${selectedMids.includes('semua') ? 'checked' : ''} class="w-4 h-4 text-brand-orange accent-brand-orange"> 
+                            <i class="fa-solid fa-users text-brand-orange"></i> Semua Anggota Keluarga
+                        </label>`;
+            
+            familyData.members.forEach(m => {
+                const isChecked = selectedMids.includes('semua') || selectedMids.includes(m.id);
+                html += `<label class="flex items-center gap-2 p-2 text-xs font-bold text-gray-700 cursor-pointer hover:bg-gray-100 transition">
+                            <input type="checkbox" class="j-m-check w-4 h-4 accent-brand-orange" value="${m.id}" onchange="checkIndividualJadwal()" ${isChecked ? 'checked' : ''}> 
+                            <img src="${m.photo}" class="w-5 h-5 rounded-full object-cover border border-gray-300"> ${m.name}
+                        </label>`;
+            });
+            return html;
+        }
+
+        function toggleSemuaJadwal() {
+            const isAll = document.getElementById('j-semua').checked;
+            document.querySelectorAll('.j-m-check').forEach(cb => cb.checked = isAll);
+        }
+
+        function checkIndividualJadwal() {
+            const allChecks = Array.from(document.querySelectorAll('.j-m-check'));
+            const isAllChecked = allChecks.every(cb => cb.checked);
+            document.getElementById('j-semua').checked = isAllChecked;
+        }
+
+        function openAddJadwal() {
+            document.getElementById('j-id').value = '';
+            document.getElementById('j-task').value = '';
+            document.getElementById('j-start').value = '';
+            document.getElementById('j-end').value = '';
+            document.getElementById('j-member-list').innerHTML = buildMemberChecklist([]);
+            document.getElementById('modal-jadwal-title').innerText = "Tambah Jadwal";
+            openModal('modal-jadwal');
+        }
+
+        function openEditJadwal(id) {
+            const s = familyData.schedules.find(x => x.id.toString() === id.toString());
+            if(!s) return;
+            document.getElementById('j-id').value = s.id;
+            document.getElementById('j-task').value = s.task;
+            document.getElementById('j-start').value = s.start;
+            document.getElementById('j-end').value = s.end;
+            document.getElementById('j-member-list').innerHTML = buildMemberChecklist(s.mids || []);
+            document.getElementById('modal-jadwal-title').innerText = "Edit Jadwal";
+            openModal('modal-jadwal');
+        }
+
+        function confirmDeleteJadwal(id) {
+            document.getElementById('del-j-id').value = id;
+            openModal('modal-delete-jadwal');
+        }
+
+        function executeDeleteJadwal() {
+            const id = document.getElementById('del-j-id').value;
+            familyData.schedules = familyData.schedules.filter(x => x.id.toString() !== id.toString());
+            saveToLocal();
+            closeModal('modal-delete-jadwal');
+            renderJadwal();
+            showToast("Agenda dihapus!");
+        }
+
+        function openEvalJadwal(id) {
+            const s = familyData.schedules.find(x => x.id.toString() === id.toString());
+            if(!s) return;
+            document.getElementById('eval-j-id').value = s.id;
+            document.getElementById('eval-j-task').innerText = s.task;
+            document.getElementById('eval-j-time').innerText = `${s.start} - ${s.end}`;
+            document.getElementById('eval-status').value = s.evalStatus || 'Beres/Selesai';
+            document.getElementById('eval-note').value = s.evalNote || '';
+            openModal('modal-eval-jadwal');
+        }
+
+        function saveEvalJadwal() {
+            const id = document.getElementById('eval-j-id').value;
+            const status = document.getElementById('eval-status').value;
+            const note = document.getElementById('eval-note').value;
+            
+            if(!note.trim()) { showToast("Keterangan/Catatan Wajib Diisi!"); return; }
+
+            const idx = familyData.schedules.findIndex(x => x.id.toString() === id.toString());
+            if(idx !== -1) {
+                familyData.schedules[idx].evalStatus = status;
+                familyData.schedules[idx].evalNote = note;
+                saveToLocal();
+                closeModal('modal-eval-jadwal');
+                renderJadwal();
+                showToast("Evaluasi disimpan!");
+            }
+        }
+
+        function renderCalendar() {
+            if(!familyData) return;
+            const y = currentDate.getFullYear(); const m = currentDate.getMonth();
+            const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            document.getElementById('cal-title').innerText = `${months[m]} ${y}`;
+            
+            const firstDay = new Date(y, m, 1).getDay();
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+            const cDays = document.getElementById('cal-days'); cDays.innerHTML = '';
+            
+            for(let i=0; i<firstDay; i++) cDays.innerHTML += `<div></div>`;
+            
+            const ty = formatYMD(new Date()); const sy = formatYMD(selectedDate);
+            for(let i=1; i<=daysInMonth; i++) {
+                const loop = formatYMD(new Date(y, m, i));
+                let cls = 'cal-cell';
+                if(loop === ty) cls += ' today';
+                if(loop === sy) cls += ' active';
+                const hasSch = familyData.schedules.some(s => s.date === loop);
+                cDays.innerHTML += `<div class="${cls}" onclick="selDate(${y},${m},${i})">${i}${hasSch?'<div class="dot"></div>':''}</div>`;
+            }
+            renderJadwal();
+        }
+        function changeMonth(d) { currentDate.setMonth(currentDate.getMonth() + d); renderCalendar(); }
+        function selDate(y,m,d) { selectedDate = new Date(y,m,d); renderCalendar(); }
+
+        function renderJadwal() {
+            document.getElementById('sel-date-text').innerText = indoDate(selectedDate);
+            const list = document.getElementById('list-jadwal');
+            const daily = familyData.schedules.filter(s => s.date === formatYMD(selectedDate)).sort((a,b)=>a.start.localeCompare(b.start));
+            
+            if(daily.length === 0) { list.innerHTML = `<p class="text-center text-xs text-gray-400 mt-5">Tidak ada jadwal.</p>`; return; }
+            
+            list.innerHTML = daily.map(s => {
+                let avatarsHtml = '';
+                if(s.mids && s.mids.length > 0) {
+                    if(s.mids.includes('semua')) {
+                        avatarsHtml = `<div class="flex flex-col items-center"><img src="https://ui-avatars.com/api/?name=Semua+Keluarga&background=FF8A00&color=fff" class="w-7 h-7 rounded-full border border-gray-200 object-cover bg-white" crossorigin="anonymous"><div class="text-[8px] font-bold mt-1 text-brand-orange truncate max-w-[60px]">Keluarga</div></div>`;
+                    } else {
+                        const showMembers = s.mids.slice(0, 3);
+                        const ext = s.mids.length > 3 ? `+${s.mids.length - 3}` : '';
+                        
+                        let imgs = showMembers.map(mid => {
+                            const m = familyData.members.find(x => x.id === mid);
+                            if(m) return `<img src="${m.photo}" class="w-6 h-6 rounded-full border border-white -ml-2 first:ml-0 object-cover bg-gray-100 shadow-sm" crossorigin="anonymous">`;
+                            return '';
+                        }).join('');
+                        
+                        if(ext) imgs += `<div class="w-6 h-6 rounded-full bg-gray-200 border border-white -ml-2 flex items-center justify-center text-[8px] font-bold text-gray-600 shadow-sm">${ext}</div>`;
+                        avatarsHtml = `<div class="flex items-center justify-center">${imgs}</div>`;
+                    }
+                } else {
+                    avatarsHtml = `<div class="text-[9px] text-gray-400">Kosong</div>`;
+                }
+
+                let evalBadge = '';
+                if(s.evalStatus) {
+                    let color = 'bg-gray-100 text-gray-600';
+                    if(s.evalStatus === 'Beres/Selesai') color = 'bg-green-100 text-green-700';
+                    else if(s.evalStatus === 'Hadir') color = 'bg-blue-100 text-blue-700';
+                    else if(s.evalStatus === 'Butuh Evaluasi') color = 'bg-orange-100 text-brand-orange';
+                    else if(s.evalStatus === 'Tidak Terlaksana') color = 'bg-red-100 text-red-600';
+                    
+                    evalBadge = `<div class="mt-2 text-[9px] font-bold ${color} px-2 py-1 rounded inline-block truncate max-w-full"><i class="fa-solid fa-circle-info mr-1"></i> ${s.evalStatus}: ${s.evalNote}</div>`;
+                }
+
+                return `
+                <div class="glass-card p-3 flex flex-col gap-2 border-l-4 border-l-brand-orange">
+                    <div class="flex items-center gap-3">
+                        <div class="text-center font-bold shrink-0 w-12">
+                            <div class="text-brand-orange">${s.start}</div>
+                            <div class="text-[8px] text-gray-400">s/d</div>
+                            <div class="text-gray-800">${s.end}</div>
+                        </div>
+                        <div class="flex-1 font-bold text-sm text-gray-800 border-l pl-3 border-gray-100 relative">
+                            ${s.task}
+                            ${evalBadge}
+                        </div>
+                        <div class="text-center shrink-0 min-w-[50px]">
+                            ${avatarsHtml}
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 border-t border-gray-100 pt-2 mt-1">
+                        <button onclick="openEvalJadwal('${s.id}')" class="text-[9px] bg-green-50 text-green-600 px-2 py-1 rounded font-bold hover:bg-green-100 transition"><i class="fa-solid fa-clipboard-check"></i> Evaluasi</button>
+                        <button onclick="openEditJadwal('${s.id}')" class="text-[9px] bg-orange-50 text-brand-orange px-2 py-1 rounded font-bold hover:bg-orange-100 transition"><i class="fa-solid fa-pen"></i> Edit</button>
+                        <button onclick="confirmDeleteJadwal('${s.id}')" class="text-[9px] bg-red-50 text-red-500 px-2 py-1 rounded font-bold hover:bg-red-100 transition"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function saveJadwal() {
+            const id = document.getElementById('j-id').value;
+            const task = document.getElementById('j-task').value;
+            const start = document.getElementById('j-start').value;
+            const end = document.getElementById('j-end').value;
+            
+            let selectedMids = [];
+            if(document.getElementById('j-semua').checked) {
+                selectedMids.push('semua');
+            } else {
+                document.querySelectorAll('.j-m-check:checked').forEach(cb => {
+                    selectedMids.push(cb.value);
+                });
+            }
+
+            if(!task || !start || !end || selectedMids.length === 0) { showToast("Isi form dan pilih minimal 1 pelaksana!"); return; }
+            
+            if(id) {
+                const idx = familyData.schedules.findIndex(x => x.id.toString() === id.toString());
+                if(idx !== -1) {
+                    familyData.schedules[idx].task = task;
+                    familyData.schedules[idx].start = start;
+                    familyData.schedules[idx].end = end;
+                    familyData.schedules[idx].mids = selectedMids;
+                }
+            } else {
+                familyData.schedules.push({ 
+                    id: Date.now(), date: formatYMD(selectedDate), start, end, task, mids: selectedMids, evalStatus: '', evalNote: '' 
+                });
+            }
+
+            saveToLocal();
+            closeModal('modal-jadwal'); renderCalendar();
+            showToast("Jadwal tersimpan!");
+        }
+
+        // --- TREE & ANGGOTA ---
+        function renderData() {
+            if(!familyData) return;
+            
+            document.getElementById('list-anggota').innerHTML = familyData.members.map(m => `
+                <div class="glass-card p-2 text-center cursor-pointer hover:border-brand-orange" onclick="openEdit('${m.id}')">
+                    <img src="${m.photo}" class="w-12 h-12 mx-auto rounded-full object-cover border-2 mb-1 ${m.status==='meninggal'?'meninggal':''}" crossorigin="anonymous">
+                    <h4 class="font-bold text-xs truncate text-gray-800">${m.name} ${m.status==='meninggal'?'(Alm)':''}</h4>
+                    <span class="text-[9px] font-bold text-brand-orange bg-orange-50 px-1 rounded block mt-1">${getRoleLabel(m)}</span>
+                </div>
+            `).join('');
+
+            const container = document.getElementById('tree-ui-container');
+            const roots = familyData.members.filter(m => m.role === 'root');
+            if(roots.length > 0) container.innerHTML = `<div class="tree"><ul>${buildTreeHtml(roots[0].id)}</ul></div>`;
+            else container.innerHTML = `<p class="text-xs text-gray-400">Kosong</p>`;
+
+            renderUltah();
+            renderGaleri();
+        }
+
+        function getRoleLabel(m) {
+            if(m.role==='root') return m.gender==='L'?'Ayah Utama':'Ibu Utama';
+            if(m.role==='pasangan') return (m.gender==='P'?'Istri':'Suami') + (m.pStatus==='cerai'?' (Cerai/Alm)':'');
+            if(m.role==='anak') return `Anak Ke-${m.order}`;
+            return 'Anggota';
+        }
+
+        function buildTreeHtml(id) {
+            const m = familyData.members.find(x => x.id === id); if(!m) return '';
+            const partners = familyData.members.filter(x => x.role === 'pasangan' && x.partnerId === id);
+            
+            let html = `<li><div class="node-group">`;
+            html += `<div class="member-node ${m.status==='meninggal'?'meninggal':''}"><img src="${m.photo}" crossorigin="anonymous"><span class="member-name">${m.name}</span><span class="member-role">${getRoleLabel(m)}</span></div>`;
+            
+            partners.forEach(p => {
+                html += `<div class="text-brand-pink text-xs ${p.pStatus==='cerai'?'text-gray-400':''}"><i class="fa-solid ${p.pStatus==='cerai'?'fa-heart-crack':'fa-heart'}"></i></div>`;
+                html += `<div class="member-node ${p.status==='meninggal'?'meninggal':''} ${p.pStatus==='cerai'?'cerai':''}"><img src="${p.photo}" crossorigin="anonymous"><span class="member-name">${p.name}</span><span class="member-role">${getRoleLabel(p)}</span></div>`;
+            });
+            html += `</div>`;
+
+            let children = familyData.members.filter(x => x.role === 'anak' && (x.parentId === id || partners.some(p => p.id === x.parentId))).sort((a,b)=>a.order - b.order);
+            children = children.filter((v,i,a)=>a.findIndex(v2=>(v2.id===v.id))===i);
+
+            if(children.length > 0) {
+                html += `<ul>`;
+                children.forEach(c => html += buildTreeHtml(c.id));
+                html += `</ul>`;
+            }
+            html += `</li>`;
+            return html;
+        }
+
+        function renderUltah() {
+            const list = document.getElementById('list-ultah');
+            const today = new Date(); today.setHours(0,0,0,0);
+            
+            let bdays = familyData.members.filter(m => m.birth && m.status === 'hidup').map(m => {
+                const bDate = parseYMD(m.birth);
+                let next = new Date(today.getFullYear(), bDate.getMonth(), bDate.getDate());
+                if(next < today) next.setFullYear(today.getFullYear() + 1);
+                const diff = Math.ceil((next - today) / (1000*60*60*24));
+                const age = next.getFullYear() - bDate.getFullYear();
+                return { ...m, diff, age, bDate };
+            }).sort((a,b)=>a.diff - b.diff);
+
+            if(bdays.length === 0) { list.innerHTML = `<p class="text-xs text-gray-400">Belum ada data.</p>`; return; }
+            
+            list.innerHTML = bdays.map(b => `
+                <div class="glass-card p-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <img src="${b.photo}" class="w-8 h-8 rounded-full object-cover border" crossorigin="anonymous">
+                        <div>
+                            <div class="font-bold text-xs text-gray-800">${b.name} <span class="text-brand-pink">(Ke-${b.age})</span></div>
+                            <div class="text-[9px] text-gray-500">${indoDate(b.bDate)}</div>
+                        </div>
+                    </div>
+                    <div class="font-bold text-[10px] bg-pink-50 text-brand-pink px-2 py-1 rounded">${b.diff === 0 ? 'HARI INI!' : b.diff + ' Hari Lagi'}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleRel() {
+            const r = document.getElementById('m-role').value;
+            let opts = familyData.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+            document.getElementById('m-rel-target').innerHTML = opts;
+            document.getElementById('m-rel-target').classList.toggle('hidden', r === 'root');
+            document.getElementById('m-pstatus').classList.toggle('hidden', r !== 'pasangan');
+            document.getElementById('m-order').classList.toggle('hidden', r !== 'anak');
+            let ordOpts = ''; for(let i=1; i<=15; i++) ordOpts += `<option value="${i}">Ke-${i}</option>`;
+            document.getElementById('m-order').innerHTML = ordOpts;
+        }
+
+        function saveMember() {
+            const name = document.getElementById('m-name').value;
+            if(!name) { showToast("Nama wajib diisi!"); return; }
+            const role = document.getElementById('m-role').value;
+            const target = document.getElementById('m-rel-target').value;
+            
+            familyData.members.push({
+                id: 'm' + Date.now(), name, 
+                gender: document.getElementById('m-gender').value,
+                status: document.getElementById('m-status').value,
+                role,
+                partnerId: role === 'pasangan' ? target : null,
+                parentId: role === 'anak' ? target : null,
+                pStatus: role === 'pasangan' ? document.getElementById('m-pstatus').value : null,
+                order: role === 'anak' ? parseInt(document.getElementById('m-order').value) : null,
+                birth: document.getElementById('m-birth').value,
+                photo: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&color=fff`
+            });
+            saveToLocal();
+            closeModal('modal-add-member'); renderData(); document.getElementById('m-name').value = '';
+            showToast("Anggota ditambahkan!");
+        }
+
+        function openEdit(id) {
+            const m = familyData.members.find(x => x.id === id);
+            document.getElementById('edit-id').value = m.id;
+            document.getElementById('edit-name').value = m.name;
+            document.getElementById('edit-status').value = m.status || 'hidup';
+            document.getElementById('edit-birth').value = m.birth || '';
+            document.getElementById('edit-img').src = m.photo;
+            openModal('modal-edit');
+        }
+
+        function previewEditPhoto(e) {
+            if(e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 300;
+                        const scaleSize = MAX_WIDTH / img.width;
+                        let width = MAX_WIDTH;
+                        let height = img.height * scaleSize;
+                        
+                        if(img.width < MAX_WIDTH) { width = img.width; height = img.height; }
+                        
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        document.getElementById('edit-img').src = canvas.toDataURL('image/jpeg', 0.6);
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        }
+
+        function saveEdit() {
+            const id = document.getElementById('edit-id').value;
+            const m = familyData.members.find(x => x.id === id);
+            m.name = document.getElementById('edit-name').value;
+            m.status = document.getElementById('edit-status').value;
+            m.birth = document.getElementById('edit-birth').value;
+            m.photo = document.getElementById('edit-img').src;
+            
+            saveToLocal();
+            closeModal('modal-edit'); renderData(); renderCalendar(); 
+            showToast("Perubahan disimpan!");
+        }
+
+        function confirmDeleteMember() {
+            openModal('modal-delete-member');
+        }
+
+        function executeDeleteMember() {
+            const id = document.getElementById('edit-id').value;
+            familyData.members = familyData.members.filter(x => x.id !== id);
+            familyData.members.forEach(m => { if(m.parentId===id)m.parentId=null; if(m.partnerId===id)m.partnerId=null; });
+            
+            familyData.schedules.forEach(s => {
+                if(s.mids && s.mids.includes(id)) {
+                    s.mids = s.mids.filter(x => x !== id);
+                }
+            });
+            familyData.schedules = familyData.schedules.filter(s => s.mids && s.mids.length > 0);
+            
+            saveToLocal();
+            closeModal('modal-delete-member'); closeModal('modal-edit');
+            renderData(); renderCalendar(); 
+            showToast("Anggota dihapus!");
+        }
+
+        // --- GALERI ---
+        function renderGaleri() {
+            const list = document.getElementById('list-galeri');
+            if(familyData.galleries.length===0) { list.innerHTML = `<p class="col-span-2 text-center text-xs text-gray-400 mt-5">Belum ada foto.</p>`; return; }
+            list.innerHTML = familyData.galleries.map(g => `
+                <div class="glass-card overflow-hidden flex flex-col">
+                    <img src="${g.photo}" class="w-full h-24 object-cover" crossorigin="anonymous">
+                    <div class="p-2 flex flex-col justify-between flex-1">
+                        <div class="font-bold text-[10px] text-gray-800 truncate mb-1">${g.desc}</div>
+                        <div class="flex justify-between items-center mt-auto">
+                            <span class="text-[8px] text-gray-500">${indoDate(parseYMD(g.date))}</span>
+                            <div class="flex gap-1">
+                                <button onclick="openEditGaleri('${g.id}')" class="text-[8px] bg-brand-orange text-white px-1.5 py-0.5 rounded font-bold hover:bg-orange-600 transition"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="confirmDeleteGaleri('${g.id}')" class="text-[8px] bg-red-500 text-white px-1.5 py-0.5 rounded font-bold hover:bg-red-600 transition"><i class="fa-solid fa-trash"></i></button>
+                                <button onclick="openShare('galeri', '${g.id}')" class="text-[8px] bg-brand-pink text-white px-1.5 py-0.5 rounded font-bold hover:bg-pink-600 transition"><i class="fa-solid fa-share-nodes"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        let tempG = null;
+        function previewGaleri(e) {
+            if(e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800; 
+                        const scaleSize = MAX_WIDTH / img.width;
+                        let width = MAX_WIDTH; let height = img.height * scaleSize;
+                        if(img.width < MAX_WIDTH) { width = img.width; height = img.height; }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        tempG = canvas.toDataURL('image/jpeg', 0.6); 
+                        document.getElementById('g-preview').src = tempG;
+                        document.getElementById('g-preview').classList.remove('hidden'); 
+                        document.getElementById('g-file-text').classList.add('hidden');
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        }
+        
+        function saveGaleri() {
+            const desc = document.getElementById('g-desc').value; const date = document.getElementById('g-date').value;
+            if(!tempG || !desc || !date) { showToast("Lengkapi data gambar dan tanggal!"); return; }
+            familyData.galleries.push({id: Date.now(), photo: tempG, desc, date});
+            saveToLocal(); closeModal('modal-galeri'); renderGaleri(); showToast("Kegiatan di-upload!");
+            tempG = null; document.getElementById('g-desc').value = ''; document.getElementById('g-date').value = '';
+            document.getElementById('g-preview').classList.add('hidden'); document.getElementById('g-file-text').classList.remove('hidden');
+        }
+
+        let tempEditG = null;
+        function openEditGaleri(id) {
+            const g = familyData.galleries.find(x => x.id.toString() === id.toString());
+            if(!g) return;
+            document.getElementById('edit-g-id').value = g.id;
+            document.getElementById('edit-g-desc').value = g.desc;
+            document.getElementById('edit-g-date').value = g.date;
+            document.getElementById('edit-g-preview').src = g.photo;
+            tempEditG = g.photo; 
+            openModal('modal-edit-galeri');
+        }
+
+        function previewEditGaleri(e) {
+            if(e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800;
+                        const scaleSize = MAX_WIDTH / img.width;
+                        let width = MAX_WIDTH; let height = img.height * scaleSize;
+                        if(img.width < MAX_WIDTH) { width = img.width; height = img.height; }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        tempEditG = canvas.toDataURL('image/jpeg', 0.6); 
+                        document.getElementById('edit-g-preview').src = tempEditG;
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        }
+
+        function saveEditGaleri() {
+            const id = document.getElementById('edit-g-id').value;
+            const desc = document.getElementById('edit-g-desc').value; 
+            const date = document.getElementById('edit-g-date').value;
+            if(!desc || !date) { showToast("Lengkapi keterangan dan tanggal!"); return; }
+            
+            const idx = familyData.galleries.findIndex(x => x.id.toString() === id.toString());
+            if(idx !== -1) {
+                familyData.galleries[idx].desc = desc; familyData.galleries[idx].date = date; familyData.galleries[idx].photo = tempEditG;
+                saveToLocal(); closeModal('modal-edit-galeri'); renderGaleri(); showToast("Kegiatan diperbarui!");
+            }
+        }
+
+        function confirmDeleteGaleri(id) {
+            document.getElementById('del-g-id').value = id;
+            openModal('modal-delete-galeri');
+        }
+
+        function executeDeleteGaleri() {
+            const id = document.getElementById('del-g-id').value;
+            familyData.galleries = familyData.galleries.filter(x => x.id.toString() !== id.toString());
+            saveToLocal();
+            closeModal('modal-delete-galeri');
+            renderGaleri();
+            showToast("Kegiatan berhasil dihapus!");
+        }
+
+        // --- SISTEM EKSPOR DENGAN PERLINDUNGAN ANTI-BLANK (SCROLL FIX) ---
+        function openShare(context, id = null) {
+            shareContext = context; shareGaleriId = id;
+            document.getElementById('share-loading').classList.add('hidden');
+            openModal('modal-share');
+        }
+
+        function prepPrintTabel(title, sub, thead, tbody) {
+            document.getElementById('pt-title').innerText = title;
+            document.getElementById('pt-subtitle').innerText = sub;
+            document.getElementById('pt-table').innerHTML = `<thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody>`;
+        }
+
+        function doExport(format) {
+            document.getElementById('share-loading').classList.remove('hidden');
+            let printId = ''; let fileName = '';
+
+            if(shareContext === 'jadwal') {
+                printId = 'print-tabel'; fileName = `Jadwal_${formatYMD(selectedDate)}`;
+                const d = familyData.schedules.filter(s => s.date === formatYMD(selectedDate)).sort((a,b)=>a.start.localeCompare(b.start));
+                
+                let tbody = d.map((s, index) => {
+                    // Susun Multiple Pelaksana
+                    let pelaksanaHtml = '';
+                    if(s.mids && s.mids.length > 0) {
+                        if(s.mids.includes('semua')) {
+                            pelaksanaHtml = `<div style="display:block; margin-bottom:4px;"><img src="https://ui-avatars.com/api/?name=Semua+Keluarga&background=FF8A00&color=fff" style="width:25px;height:25px;border-radius:50%;vertical-align:middle;margin-right:5px;" crossorigin="anonymous"> <b>Semua Keluarga</b></div>`;
+                        } else {
+                            pelaksanaHtml = s.mids.map(mid => {
+                                const m = familyData.members.find(x => x.id === mid);
+                                if(m) return `<div style="display:block; margin-bottom:4px;"><img src="${m.photo}" style="width:25px;height:25px;border-radius:50%;vertical-align:middle;margin-right:5px; background:white;" crossorigin="anonymous"> ${m.name}</div>`;
+                                return '';
+                            }).join('');
+                        }
+                    }
+
+                    // Susun Evaluasi
+                    let evalHtml = s.evalStatus ? `<b>${s.evalStatus.toUpperCase()}</b><br><span style="font-size:11px; color:#555;">Catatan: ${s.evalNote}</span>` : '-';
+
+                    return `<tr>
+                        <td style="text-align:center; font-weight:bold;">${index + 1}</td>
+                        <td style="color:#FF8A00; font-weight:bold;">${s.start} - ${s.end}</td>
+                        <td>${s.task}</td>
+                        <td>${pelaksanaHtml}</td>
+                        <td>${evalHtml}</td>
+                    </tr>`;
+                }).join('');
+                
+                if(d.length===0) tbody = `<tr><td colspan="5" style="text-align:center;">Kosong</td></tr>`;
+                
+                prepPrintTabel('AGENDA JADWAL & EVALUASI', indoDate(selectedDate), `<th style="width:5%">NO</th><th style="width:15%">JAM</th><th style="width:30%">KEGIATAN</th><th style="width:25%">PELAKSANA</th><th style="width:25%">EVALUASI</th>`, tbody);
+            
+            } else if (shareContext === 'ultah') {
+                printId = 'print-tabel'; fileName = `Ulang_Tahun`;
+                let bdays = familyData.members.filter(m => m.birth && m.status === 'hidup').map(m => ({ ...m, ...{bDate: parseYMD(m.birth)} }));
+                let tbody = bdays.map((b,i) => `<tr><td style="text-align:center; font-weight:bold;">${i+1}</td><td><img src="${b.photo}" style="width:25px;height:25px;border-radius:50%;vertical-align:middle;margin-right:5px; object-fit:cover; background:white;" crossorigin="anonymous">${b.name}</td><td>${indoDate(b.bDate)}</td></tr>`).join('');
+                prepPrintTabel('JADWAL ULANG TAHUN', 'Daftar Lengkap', `<th style="width:10%">NO</th><th style="width:60%">NAMA ANGGOTA</th><th style="width:30%">TANGGAL LAHIR</th>`, tbody);
+            
+            } else if (shareContext === 'silsilah') {
+                printId = 'print-tree'; fileName = `Silsilah_Keluarga`;
+                document.getElementById('pt-tree-content').innerHTML = document.getElementById('tree-ui-container').innerHTML;
+            
+            } else if (shareContext === 'galeri') {
+                printId = 'print-galeri'; fileName = `Momen_Keluarga`;
+                const g = familyData.galleries.find(x => x.id.toString() === shareGaleriId);
+                document.getElementById('pg-img').src = g.photo;
+                document.getElementById('pg-desc').innerText = g.desc;
+                document.getElementById('pg-date').innerText = indoDate(parseYMD(g.date));
+            }
+
+            const el = document.getElementById(printId);
+            // Kunci posisi di Top-Left agar tidak terpotong Scroll Browser
+            el.style.position = 'absolute'; el.style.opacity = '1'; el.style.zIndex = '-10';
+            el.style.top = '0'; el.style.left = '0'; 
+            
+            if(shareContext === 'silsilah') el.style.width = 'max-content';
+            else if(shareContext === 'jadwal') el.style.width = '1000px'; // Lebih lebar untuk jadwal agar rapi
+            else el.style.width = '800px';
+
+            setTimeout(() => {
+                const realWidth = el.scrollWidth; const realHeight = el.scrollHeight;
+
+                const exportConfig = { 
+                    scale: 2, 
+                    useCORS: true, 
+                    logging: false, 
+                    width: realWidth, 
+                    height: realHeight, 
+                    windowWidth: realWidth, 
+                    windowHeight: realHeight,
+                    scrollX: 0, // KUNCI UTAMA ANTI BLANK
+                    scrollY: 0
+                };
+
+                if(format === 'png') {
+                    html2canvas(el, exportConfig).then(canvas => {
+                        const link = document.createElement('a'); link.download = `${fileName}.png`; link.href = canvas.toDataURL('image/png'); link.click();
+                        finishExport(el);
+                        showToast("Gambar diunduh!");
+                    });
+                } else {
+                    const opt = { margin: 0.2, filename: `${fileName}.pdf`, image: { type: 'jpeg', quality: 0.98 }, 
+                        html2canvas: exportConfig, 
+                        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } 
+                    };
+                    html2pdf().set(opt).from(el).save().then(() => {
+                        finishExport(el);
+                        showToast("PDF diunduh!");
+                    });
+                }
+            }, 800); // Ekstra waktu render untuk multi-pelaksana
+        }
+
+        function finishExport(el) {
+            el.style.position = 'absolute'; el.style.opacity = '0'; el.style.zIndex = '-999';
+            el.style.width = ''; 
+            document.getElementById('share-loading').classList.add('hidden');
+            closeModal('modal-share');
+        }
+
+        // --- SHARE WA DARURAT ---
+        function shareText() {
+            let txt = `*${familyData.familyName.toUpperCase()}*\n`;
+            if(shareContext==='jadwal') {
+                txt += `Jadwal: ${indoDate(selectedDate)}\n\n`;
+                familyData.schedules.filter(s=>s.date===formatYMD(selectedDate)).forEach((s, idx)=>{ 
+                    let pNames = [];
+                    if(s.mids && s.mids.length > 0) {
+                        if(s.mids.includes('semua')) pNames.push("Semua Keluarga");
+                        else {
+                            s.mids.forEach(mid => {
+                                const m = familyData.members.find(x => x.id === mid);
+                                if(m) pNames.push(m.name);
+                            });
+                        }
+                    }
+                    const evalTxt = s.evalStatus ? `\n✅ ${s.evalStatus}: ${s.evalNote}` : '';
+                    txt+=`${idx+1}. 🕒 ${s.start}-${s.end}\n📝 ${s.task}\n👤 ${pNames.join(', ')}${evalTxt}\n\n`; 
+                });
+            } else txt += "Silakan unduh versi File Gambar/PDF.";
+
+            const textArea = document.createElement("textarea");
+            textArea.value = txt;
+            textArea.style.top = "0"; textArea.style.left = "0"; textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus(); textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) showToast("Teks berhasil disalin! Silakan Paste di WhatsApp.");
+                else showToast("Gagal menyalin teks. Silakan salin manual.");
+            } catch (err) { showToast("Browser Anda tidak mendukung penyalinan otomatis."); }
+
+            document.body.removeChild(textArea);
+            closeModal('modal-share');
+        }
+    </script>
+</body>
+</html>
